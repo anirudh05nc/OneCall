@@ -23,6 +23,8 @@ class Appointment extends _$Appointment {
     String? durationType,
     String? userEmail,
     String? doctorEmail,
+    String? description,
+    List<String>? healthFiles,
   }) {
     state = AppointmentModel(
       patientId: patientId ?? state?.patientId ?? '',
@@ -36,6 +38,8 @@ class Appointment extends _$Appointment {
       durationType: durationType ?? state?.durationType ?? '',
       userEmail: userEmail ?? state?.userEmail ?? '',
       doctorEmail: doctorEmail ?? state?.doctorEmail ?? '',
+      description: description ?? state?.description,
+      healthFiles: healthFiles ?? state?.healthFiles,
     );
   }
 

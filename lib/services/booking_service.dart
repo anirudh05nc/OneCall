@@ -60,6 +60,8 @@ class BookingService {
           'severity': appointment.severity,
           'duration': appointment.duration,
           'durationType': appointment.durationType,
+          'description': appointment.description, // Added description
+          'healthFiles': appointment.healthFiles, // Added health files
           'createdAt': FieldValue.serverTimestamp(),
           'status': 'upcoming',
           'price': price,
@@ -113,6 +115,8 @@ class BookingService {
           severity: (data['severity'] ?? 0.0).toDouble(),
           duration: data['duration'] ?? '',
           durationType: data['durationType'] ?? '',
+          description: data['description'], // Map description
+          healthFiles: data['healthFiles'] != null ? List<String>.from(data['healthFiles']) : null, // Map health files
           userEmail: data['userEmail'] ?? '',
           doctorEmail: data['doctorEmail'] ?? '',
           id: doc.id,
@@ -146,6 +150,8 @@ class BookingService {
               severity: (data['severity'] ?? 0.0).toDouble(),
               duration: data['duration'] ?? '',
               durationType: data['durationType'] ?? '',
+              description: data['description'], // Map description
+              healthFiles: data['healthFiles'] != null ? List<String>.from(data['healthFiles']) : null, // Map health files
               status: data['status'] ?? 'upcoming',
               userEmail: data['userEmail'] ?? '',
               doctorEmail: data['doctorEmail'] ?? '',
@@ -173,7 +179,7 @@ class BookingService {
     });
   }
 
-  Future<void> rateDoctor(String appointmentId, String doctorId, double rating) async {
+  Future<void> rateDoctor(String appointmentId, String doctorId, double rating, String review) async {
     final appointmentRef = _firestore.collection('appointments').doc(appointmentId);
     final doctorRef = _firestore.collection('doctors').doc(doctorId);
 
@@ -193,6 +199,7 @@ class BookingService {
       transaction.update(appointmentRef, {
         'isRated': true,
         'ratingGiven': rating,
+        'review': review,
       });
     });
 
@@ -226,6 +233,25 @@ class BookingService {
       print("Error updating doctor rating: $e");
       // Optionally handle error
     }
+  }
+
+  Stream<List<Map<String, dynamic>>> getDoctorReviews(String doctorId) {
+    return _firestore
+        .collection('appointments')
+        .where('doctorId', isEqualTo: doctorId)
+        .where('isRated', isEqualTo: true)
+        .orderBy('date', descending: true)
+        .snapshots()
+        .map((snapshot) {
+      return snapshot.docs.map((doc) {
+        final data = doc.data();
+        return {
+          'rating': data['ratingGiven'],
+          'review': data['review'],
+          'date': (data['date'] as Timestamp).toDate(),
+        };
+      }).toList();
+    });
   }
 
   Future<void> cancelAppointment(

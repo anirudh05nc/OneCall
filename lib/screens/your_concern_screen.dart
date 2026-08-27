@@ -4,8 +4,11 @@ import 'package:callone/data/models/concern.dart';
 import 'package:callone/providers/concern_provider.dart' hide Concern;
 import 'package:callone/providers/selected_doctor_provider.dart';
 import 'package:callone/widgets/hero_widget.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:top_snackbar_flutter/custom_snack_bar.dart';
+import 'package:top_snackbar_flutter/top_snack_bar.dart';
 
 class YourConcernScreen extends ConsumerStatefulWidget {
   const YourConcernScreen({super.key});
@@ -17,7 +20,39 @@ class YourConcernScreen extends ConsumerStatefulWidget {
 class _YourConcernScreenState extends ConsumerState<YourConcernScreen> {
   double _severity = 1.0;
   final TextEditingController _durationController = TextEditingController(text: '10');
+  final TextEditingController _descriptionController = TextEditingController();
   String _durationUnit = 'Days';
+  List<PlatformFile> _selectedFiles = [];
+
+  @override
+  void dispose() {
+    _durationController.dispose();
+    _descriptionController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickFiles() async {
+    try {
+      FilePickerResult? result = await FilePicker.platform.pickFiles(
+        allowMultiple: true,
+        type: FileType.custom,
+        allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
+      );
+
+      if (result != null) {
+        setState(() {
+          _selectedFiles = [..._selectedFiles, ...result.files];
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        showTopSnackBar(
+          Overlay.of(context),
+          CustomSnackBar.error(message: "Error picking files: $e"),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -151,7 +186,6 @@ class _YourConcernScreenState extends ConsumerState<YourConcernScreen> {
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide(color: appColors.primary),
                       ),
-                      suffixIcon: Icon(Icons.keyboard_arrow_down, color: Colors.grey[600]),
                     ),
                     style: TextStyle(color: appColors.text, fontWeight: FontWeight.w500, fontSize: 16),
                   ),
@@ -167,6 +201,92 @@ class _YourConcernScreenState extends ConsumerState<YourConcernScreen> {
                       _buildRadioButton("Year", appColors),
                     ],
                   ),
+                  const SizedBox(height: 24),
+
+                  // Description Container
+                  Text("Describe your issue", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: appColors.text)),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _descriptionController,
+                    maxLines: 4,
+                    decoration: InputDecoration(
+                      hintText: "Type here...",
+                      hintStyle: TextStyle(color: Colors.grey[400]),
+                      contentPadding: const EdgeInsets.all(16),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: Colors.grey[300]!),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: Colors.grey[300]!),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: appColors.primary),
+                      ),
+                    ),
+                    style: TextStyle(color: appColors.text, fontSize: 14),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Upload Option
+                  Text("Upload health records (Optional)", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: appColors.text)),
+                  const SizedBox(height: 12),
+                  GestureDetector(
+                    onTap: _pickFiles,
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        border: Border.all(color: Colors.grey[300]!, style: BorderStyle.solid),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        children: [
+                          Icon(Icons.cloud_upload_outlined, color: appColors.primary, size: 32),
+                          const SizedBox(height: 8),
+                          Text("Tap to upload files", style: TextStyle(color: appColors.primary, fontWeight: FontWeight.w500)),
+                          Text("PDF, Image (Max 5MB)", style: TextStyle(color: Colors.grey[500], fontSize: 12)),
+                        ],
+                      ),
+                    ),
+                  ),
+                  
+                  if (_selectedFiles.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    ..._selectedFiles.map((file) => Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: Colors.grey[100],
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.grey[300]!),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.insert_drive_file, color: appColors.primary, size: 20),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              file.name,
+                              style: TextStyle(color: appColors.text, fontSize: 14),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                _selectedFiles.remove(file);
+                              });
+                            },
+                            child: const Icon(Icons.close, size: 18, color: Colors.red),
+                          ),
+                        ],
+                      ),
+                    )),
+                  ],
                   
                   const SizedBox(height: 40),
                 ],
@@ -187,6 +307,8 @@ class _YourConcernScreenState extends ConsumerState<YourConcernScreen> {
                      duration: _durationController.text,
                      durationType: _durationUnit,
                      concernId: selectedConcernId,
+                     description: _descriptionController.text.trim(),
+                     healthFiles: _selectedFiles.map((f) => f.path ?? '').where((p) => p.isNotEmpty).toList(),
                    );
                    Navigator.pushNamed(context, '/basic_info_confirmation');
                 },

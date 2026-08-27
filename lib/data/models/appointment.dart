@@ -1,4 +1,4 @@
-class AppointmentModel{
+class AppointmentModel {
   final String patientId;
   final String concernId;
   final String doctorId;
@@ -12,9 +12,11 @@ class AppointmentModel{
   final String userEmail;
   final String doctorEmail;
   final String? prescription;
-
-
+  final String? description;
+  final List<String>? healthFiles;
   final String? id;
+  final bool isRated;
+  final String? cancelledBy;
 
   const AppointmentModel({
     this.id,
@@ -31,10 +33,9 @@ class AppointmentModel{
     required this.doctorEmail,
     this.status = 'upcoming',
     this.prescription,
+    this.description,
+    this.healthFiles,
     this.isRated = false,
     this.cancelledBy,
   });
-
-  final bool isRated;
-  final String? cancelledBy;
 }

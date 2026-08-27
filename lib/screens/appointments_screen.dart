@@ -77,6 +77,8 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
 
   void _showRatingDialog(BuildContext context, AppointmentModel appointment, Doctor doctor) {
     double rating = 0;
+    final TextEditingController reviewController = TextEditingController();
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -102,6 +104,21 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
                 rating = r;
               },
             ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: reviewController,
+              maxLines: 3,
+              decoration: InputDecoration(
+                hintText: "Describe your experience...",
+                filled: true,
+                fillColor: Colors.grey[100],
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(15),
+                  borderSide: BorderSide.none,
+                ),
+                contentPadding: const EdgeInsets.all(16),
+              ),
+            ),
           ],
         ),
         actions: [
@@ -118,6 +135,15 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
                  );
                  return;
               }
+              
+              if (reviewController.text.trim().isEmpty) {
+                 showTopSnackBar(
+                   Overlay.of(context),
+                   const CustomSnackBar.error(message: "Please add a description of your experience"),
+                 );
+                 return;
+              }
+
               try {
                 // Show loading
                 showDialog(
@@ -126,7 +152,12 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
                   builder: (context) => const Center(child: CircularProgressIndicator()),
                 );
                 
-                await BookingService().rateDoctor(appointment.id!, doctor.id, rating);
+                await BookingService().rateDoctor(
+                  appointment.id!, 
+                  doctor.id, 
+                  rating, 
+                  reviewController.text.trim()
+                );
                 
                 if (context.mounted) {
                    Navigator.pop(context); // Pop loading

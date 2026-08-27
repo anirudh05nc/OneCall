@@ -50,6 +50,7 @@ dependencies:
   pdf: ^3.11.3
   printing: ^5.14.2
   flutter_rating_bar: ^4.0.1
+  file_picker: 10.3.8
 
 
 dev_dependencies:
