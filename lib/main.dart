@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:callone/firebase_options.dart';
 import 'package:callone/screens/choose_date_screen.dart';
 import 'package:callone/screens/choose_time_slot_screen.dart';
+import 'package:callone/screens/ai_triage_result_screen.dart';
+import 'package:callone/screens/payment_screen.dart';
 import 'package:callone/screens/payment_success_screen.dart';
 import 'package:callone/screens/consultation_selection_screen.dart';
 import 'package:callone/screens/doctor_list_screen.dart';
@@ -77,8 +79,9 @@ class MyApp extends ConsumerWidget {
         '/choose_time_slot' : (context) => const ChooseTimeSlotScreen(),
         '/your_concern' : (context) => const YourConcernScreen(),
         '/basic_info_confirmation' : (context) => const BasicInfoConfirmationScreen(),
+        '/ai_triage_result' : (context) => const AiTriageResultScreen(),
+        '/payment' : (context) => const PaymentScreen(),
         '/payment_success' : (context) => const PaymentSuccessScreen(),
-        // '/booking_list' route is not strictly needed if we navigate to home/widget_tree which usually contains it, but adding for completeness if direct link needed
       },
     );
   }

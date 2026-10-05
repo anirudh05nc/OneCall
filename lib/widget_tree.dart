@@ -9,8 +9,6 @@ import 'package:callone/screens/auth/login_screen.dart';
 import 'package:callone/services/auth_service.dart';
 import 'package:callone/services/user_service.dart';
 import 'package:callone/widgets/bottom_nav.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:top_snackbar_flutter/custom_snack_bar.dart';
@@ -179,15 +177,15 @@ class MainNavigationWrapper extends ConsumerWidget {
         height: 70,
         width: 70,
         child: FloatingActionButton(
-          tooltip: "Select Doctors",
+          tooltip: "Describe Concern",
           onPressed: () {
-            if (selectedConcernId != null) {
-              Navigator.pushNamed(context, '/doctor_list', arguments: selectedConcernId);
+            if (selectedConcernId != null && selectedConcernId.isNotEmpty) {
+              Navigator.pushNamed(context, '/your_concern');
             } else {
               showTopSnackBar(
                 Overlay.of(context),
                 const CustomSnackBar.error(
-                  message: "Please select a concern first",
+                  message: "Please select or type a concern first",
                 ),
               );
             }

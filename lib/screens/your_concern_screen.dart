@@ -2,7 +2,6 @@ import 'package:callone/app_styles/app_colors.dart';
 import 'package:callone/providers/appointment_provider.dart';
 import 'package:callone/data/models/concern.dart';
 import 'package:callone/providers/concern_provider.dart' hide Concern;
-import 'package:callone/providers/selected_doctor_provider.dart';
 import 'package:callone/widgets/hero_widget.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -18,16 +17,48 @@ class YourConcernScreen extends ConsumerStatefulWidget {
 }
 
 class _YourConcernScreenState extends ConsumerState<YourConcernScreen> {
+  // 0: Mild, 1: Moderate, 2: Severe
   double _severity = 1.0;
-  final TextEditingController _durationController = TextEditingController(text: '10');
-  final TextEditingController _descriptionController = TextEditingController();
+  final TextEditingController _durationController = TextEditingController(text: '3');
+  final TextEditingController _symptomsController = TextEditingController();
   String _durationUnit = 'Days';
-  List<PlatformFile> _selectedFiles = [];
+  final List<PlatformFile> _selectedFiles = [];
+  final List<String> _durationUnits = const ['Days', 'Weeks', 'Months', 'Years'];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final appt = ref.read(appointmentProvider);
+      if (appt?.patientQuery != null && appt!.patientQuery!.isNotEmpty) {
+        _symptomsController.text = appt.patientQuery!;
+      } else if (appt?.description != null && appt!.description!.isNotEmpty) {
+        _symptomsController.text = appt.description!;
+      }
+      if (appt?.duration != null && appt!.duration.isNotEmpty) {
+        // Extract number if already formatted
+        final parts = appt.duration.split(' ');
+        if (parts.isNotEmpty) {
+          _durationController.text = parts[0];
+        }
+      }
+      if (appt?.durationType != null && appt!.durationType.isNotEmpty) {
+        final matching = _durationUnits.where(
+          (u) => u.toLowerCase() == appt.durationType.toLowerCase(),
+        );
+        if (matching.isNotEmpty) {
+          setState(() {
+            _durationUnit = matching.first;
+          });
+        }
+      }
+    });
+  }
 
   @override
   void dispose() {
     _durationController.dispose();
-    _descriptionController.dispose();
+    _symptomsController.dispose();
     super.dispose();
   }
 
@@ -41,7 +72,7 @@ class _YourConcernScreenState extends ConsumerState<YourConcernScreen> {
 
       if (result != null) {
         setState(() {
-          _selectedFiles = [..._selectedFiles, ...result.files];
+          _selectedFiles.addAll(result.files);
         });
       }
     } catch (e) {
@@ -54,22 +85,84 @@ class _YourConcernScreenState extends ConsumerState<YourConcernScreen> {
     }
   }
 
+  /// Parses duration into the exact string format expected by Model 1 and Model 2:
+  /// Examples: "3 days", "2 weeks", "1 month", "2 years"
+  String _parseDurationForModel(String rawNumber, String unit) {
+    final num = int.tryParse(rawNumber.trim()) ?? 1;
+    final lowerUnit = unit.toLowerCase();
+    // Normalize singular/plural (e.g. 1 day vs 2 days, 1 month vs 2 months)
+    if (num == 1) {
+      if (lowerUnit == 'days') return '1 day';
+      if (lowerUnit == 'weeks') return '1 week';
+      if (lowerUnit == 'months') return '1 month';
+      if (lowerUnit == 'years') return '1 year';
+    } else {
+      if (lowerUnit == 'day' || lowerUnit == 'days') return '$num days';
+      if (lowerUnit == 'week' || lowerUnit == 'weeks') return '$num weeks';
+      if (lowerUnit == 'month' || lowerUnit == 'months') return '$num months';
+      if (lowerUnit == 'year' || lowerUnit == 'years') return '$num years';
+    }
+    return '$num $lowerUnit';
+  }
+
+  String _severityLabel(double val) {
+    if (val <= 0.5) return 'Mild';
+    if (val <= 1.5) return 'Moderate';
+    return 'Severe';
+  }
+
+  void _handleProceed(String concernDisplay) {
+    final symptomsText = _symptomsController.text.trim();
+    if (symptomsText.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Please describe your symptoms to continue"),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+
+    final durationValue = _durationController.text.trim();
+    if (durationValue.isEmpty || int.tryParse(durationValue) == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Please enter a valid duration number (e.g. 3)"),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+
+    // Parse duration according to ML model requirements:
+    final parsedModelDuration = _parseDurationForModel(durationValue, _durationUnit);
+
+    // Save to Appointment provider
+    ref.read(appointmentProvider.notifier).updateAppointment(
+      severity: _severity,
+      duration: parsedModelDuration,
+      durationType: _durationUnit,
+      concernId: concernDisplay,
+      patientQuery: symptomsText,
+      description: symptomsText,
+      healthFiles: _selectedFiles.map((f) => f.path ?? '').where((p) => p.isNotEmpty).toList(),
+    );
+
+    // Redirect to Basic Info Confirmation Page:
+    Navigator.pushNamed(context, '/basic_info_confirmation');
+  }
+
   @override
   Widget build(BuildContext context) {
     final appColors = ref.watch(appColorsProvider);
-    final doctor = ref.watch(selectedDoctorProvider);
     final selectedConcernId = ref.watch(concernProvider);
-    
-    final selectedConcern = concerns.firstWhere(
-      (c) => c.id == selectedConcernId,
-      orElse: () => const Concern(id: '', title: 'General', icon: Icons.error),
-    );
+    final appointment = ref.watch(appointmentProvider);
 
-    if (doctor == null) {
-      return Scaffold(
-        appBar: AppBar(leading: const BackButton()),
-        body: const Center(child: Text("No doctor selected")),
-      );
+    // Determine concern title: custom or predefined
+    String concernTitle = appointment?.concernId ?? selectedConcernId ?? 'General Concern';
+    final match = concerns.where((c) => c.id == concernTitle || c.id == selectedConcernId);
+    if (match.isNotEmpty) {
+      concernTitle = match.first.title;
     }
 
     return Scaffold(
@@ -77,69 +170,177 @@ class _YourConcernScreenState extends ConsumerState<YourConcernScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const HeroWidget(title: "Your Concern", showBackButton: true),
+          const HeroWidget(title: "Concern Details", showBackButton: true),
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Doctor Info
-                  Row(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Image.network(
-                          doctor.imageUrl,
-                          width: 50,
-                          height: 50,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(width: 50, height: 50, color: Colors.grey[300]),
+                  // Step Indicator
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: appColors.primary.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.assignment_outlined, size: 16, color: appColors.primary),
+                        const SizedBox(width: 6),
+                        Text(
+                          "Step 1 of 3: Clinical Intake",
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: appColors.primary,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(doctor.name, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: appColors.text)),
-                          const SizedBox(height: 2),
-                          Text(doctor.specialization, style: TextStyle(color: Colors.grey[600], fontSize: 13)),
-                          const SizedBox(height: 2),
-                          Text("Instant Call - ₹ 15/min", style: TextStyle(color: Colors.grey[600], fontSize: 12)),
-                        ],
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 16),
 
-                  // Concern Display
-                  Text("Selected concern", style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                  // Selected / Custom Concern Badge Card
+                  Text(
+                    "Selected Medical Concern",
+                    style: TextStyle(color: Colors.grey[600], fontSize: 13, fontWeight: FontWeight.w500),
+                  ),
                   const SizedBox(height: 8),
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      border: Border.all(color: Colors.grey[300]!),
-                      borderRadius: BorderRadius.circular(12),
+                      color: appColors.background2,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: appColors.primary.withOpacity(0.3)),
                     ),
-                    child: Text(
-                      selectedConcern.title,
-                      style: TextStyle(color: appColors.text, fontWeight: FontWeight.w500, fontSize: 16),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: appColors.primary.withOpacity(0.12),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(Icons.healing_rounded, color: appColors.primary, size: 24),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                concernTitle,
+                                style: TextStyle(
+                                  color: appColors.text,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 17,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                "Chief complaint topic for clinical triage",
+                                style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 24),
 
-                  // Severity Slider
-                  Text("Select severity of your concern", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: appColors.text)),
-                  const SizedBox(height: 16),
+                  // Symptoms Description Field
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        "Describe your symptoms",
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: appColors.text),
+                      ),
+                      Text(
+                        "*Required",
+                        style: TextStyle(fontSize: 12, color: appColors.primary, fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    "Provide specific sensations, location, triggers (e.g. chest tightness, fever with chills, persistent dry cough)",
+                    style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _symptomsController,
+                    maxLines: 4,
+                    decoration: InputDecoration(
+                      hintText: "Describe your symptoms in detail here...",
+                      hintStyle: TextStyle(fontSize: 13, color: Colors.grey[400]),
+                      contentPadding: const EdgeInsets.all(16),
+                      filled: true,
+                      fillColor: appColors.background2,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: Colors.grey[300]!),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: Colors.grey[300]!),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: appColors.primary, width: 2),
+                      ),
+                    ),
+                    style: TextStyle(color: appColors.text, fontSize: 14),
+                  ),
+                  const SizedBox(height: 26),
+
+                  // Severity Selector
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        "Severity of your symptoms",
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: appColors.text),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: _severity == 0
+                              ? Colors.green.withOpacity(0.15)
+                              : (_severity == 1
+                                  ? Colors.amber.withOpacity(0.2)
+                                  : Colors.red.withOpacity(0.2)),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          _severityLabel(_severity),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: _severity == 0
+                                ? Colors.green[800]
+                                : (_severity == 1 ? Colors.amber[900] : Colors.red[800]),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
                   SliderTheme(
                     data: SliderTheme.of(context).copyWith(
-                      activeTrackColor: Colors.grey[300],
+                      activeTrackColor: _severity == 0
+                          ? Colors.green
+                          : (_severity == 1 ? Colors.amber[700] : Colors.redAccent),
                       inactiveTrackColor: Colors.grey[300],
-                      thumbColor: appColors.primary,
-                      trackHeight: 4.0,
-                      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 10.0),
-                      overlayColor: appColors.primary.withOpacity(0.2),
+                      thumbColor: _severity == 0
+                          ? Colors.green
+                          : (_severity == 1 ? Colors.amber[700] : Colors.redAccent),
+                      trackHeight: 6.0,
+                      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 11.0),
                     ),
                     child: Slider(
                       value: _severity,
@@ -158,80 +359,129 @@ class _YourConcernScreenState extends ConsumerState<YourConcernScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text("Mild", style: TextStyle(color: _severity == 0 ? appColors.primary : Colors.grey[600], fontWeight: _severity == 0 ? FontWeight.bold : FontWeight.normal)),
-                        Text("Moderate", style: TextStyle(color: _severity == 1 ? appColors.primary : Colors.grey[600], fontWeight: _severity == 1 ? FontWeight.bold : FontWeight.normal)),
-                        Text("Severe", style: TextStyle(color: _severity == 2 ? appColors.primary : Colors.grey[600], fontWeight: _severity == 2 ? FontWeight.bold : FontWeight.normal)),
+                        _buildSeverityOption("Mild", 0, appColors),
+                        _buildSeverityOption("Moderate", 1, appColors),
+                        _buildSeverityOption("Severe", 2, appColors),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+
+                  // Duration Input & Model Parsing
+                  Text(
+                    "How long have you been facing this? (Duration)",
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: appColors.text),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    "Parsed for AI clinical triage (days, weeks, months, or years)",
+                    style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                  ),
+                  const SizedBox(height: 12),
+
+                  Row(
+                    children: [
+                      // Numeric Duration input
+                      SizedBox(
+                        width: 100,
+                        child: TextField(
+                          controller: _durationController,
+                          keyboardType: TextInputType.number,
+                          textAlign: TextAlign.center,
+                          onChanged: (_) => setState(() {}),
+                          decoration: InputDecoration(
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                            filled: true,
+                            fillColor: appColors.background2,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(color: Colors.grey[300]!),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(color: Colors.grey[300]!),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(color: appColors.primary, width: 2),
+                            ),
+                          ),
+                          style: TextStyle(color: appColors.text, fontWeight: FontWeight.bold, fontSize: 18),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+
+                      // Duration Unit Dropdown
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: appColors.background2,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: Colors.grey[300]!),
+                          ),
+                          child: DropdownButtonHideUnderline(
+                            child: DropdownButton<String>(
+                              value: _durationUnit,
+                              isExpanded: true,
+                              icon: Icon(Icons.arrow_drop_down, color: appColors.primary),
+                              style: TextStyle(
+                                color: appColors.text,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 15,
+                              ),
+                              items: _durationUnits.map((String unit) {
+                                return DropdownMenuItem<String>(
+                                  value: unit,
+                                  child: Text(unit),
+                                );
+                              }).toList(),
+                              onChanged: (String? newUnit) {
+                                if (newUnit != null) {
+                                  setState(() {
+                                    _durationUnit = newUnit;
+                                  });
+                                }
+                              },
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Parsed Duration Preview for the Model
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: Colors.blueGrey.withOpacity(0.08),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.precision_manufacturing_outlined, size: 18, color: appColors.primary),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            "Parsed Model Input: \"${_parseDurationForModel(_durationController.text, _durationUnit)}\"",
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: appColors.text,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 24),
 
-                  // Duration Input
-                  Text("How long have you been facing?", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: appColors.text)),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _durationController,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: Colors.grey[300]!),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: Colors.grey[300]!),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: appColors.primary),
-                      ),
-                    ),
-                    style: TextStyle(color: appColors.text, fontWeight: FontWeight.w500, fontSize: 16),
+                  // Upload Option (Optional health records)
+                  Text(
+                    "Upload health records (Optional)",
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: appColors.text),
                   ),
-                  const SizedBox(height: 16),
-
-                  // Duration Unit Radio Buttons
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _buildRadioButton("Days", appColors),
-                      _buildRadioButton("Weeks", appColors),
-                      _buildRadioButton("Months", appColors),
-                      _buildRadioButton("Year", appColors),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Description Container
-                  Text("Describe your issue", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: appColors.text)),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _descriptionController,
-                    maxLines: 4,
-                    decoration: InputDecoration(
-                      hintText: "Type here...",
-                      hintStyle: TextStyle(color: Colors.grey[400]),
-                      contentPadding: const EdgeInsets.all(16),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: Colors.grey[300]!),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: Colors.grey[300]!),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: appColors.primary),
-                      ),
-                    ),
-                    style: TextStyle(color: appColors.text, fontSize: 14),
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Upload Option
-                  Text("Upload health records (Optional)", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: appColors.text)),
                   const SizedBox(height: 12),
                   GestureDetector(
                     onTap: _pickFiles,
@@ -253,7 +503,7 @@ class _YourConcernScreenState extends ConsumerState<YourConcernScreen> {
                       ),
                     ),
                   ),
-                  
+
                   if (_selectedFiles.isNotEmpty) ...[
                     const SizedBox(height: 16),
                     ..._selectedFiles.map((file) => Container(
@@ -287,40 +537,40 @@ class _YourConcernScreenState extends ConsumerState<YourConcernScreen> {
                       ),
                     )),
                   ],
-                  
-                  const SizedBox(height: 40),
+
+                  const SizedBox(height: 36),
                 ],
               ),
             ),
           ),
-          
-          // Proceed Button
+
+          // Bottom Proceed Button -> Basic Info Page
           Padding(
             padding: const EdgeInsets.all(24.0),
             child: SizedBox(
               width: double.infinity,
               height: 56,
               child: ElevatedButton(
-                onPressed: () {
-                   ref.read(appointmentProvider.notifier).updateAppointment(
-                     severity: _severity,
-                     duration: _durationController.text,
-                     durationType: _durationUnit,
-                     concernId: selectedConcernId,
-                     description: _descriptionController.text.trim(),
-                     healthFiles: _selectedFiles.map((f) => f.path ?? '').where((p) => p.isNotEmpty).toList(),
-                   );
-                   Navigator.pushNamed(context, '/basic_info_confirmation');
-                },
+                onPressed: () => _handleProceed(concernTitle),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: appColors.primary,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(30),
                   ),
-                  elevation: 0,
+                  elevation: 2,
                 ),
-                child: const Text("Proceed", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      "Continue to Basic Info",
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                    SizedBox(width: 8),
+                    Icon(Icons.arrow_forward_rounded, size: 20),
+                  ],
+                ),
               ),
             ),
           ),
@@ -329,38 +579,21 @@ class _YourConcernScreenState extends ConsumerState<YourConcernScreen> {
     );
   }
 
-  Widget _buildRadioButton(String value, AppColors appColors) {
+  Widget _buildSeverityOption(String label, int val, AppColors appColors) {
+    final isSelected = _severity.round() == val;
     return GestureDetector(
       onTap: () {
         setState(() {
-          _durationUnit = value;
+          _severity = val.toDouble();
         });
       },
-      child: Row(
-        children: [
-          Container(
-            height: 20,
-            width: 20,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: _durationUnit == value ? appColors.primary : Colors.grey,
-                width: 1.5,
-              ),
-            ),
-            padding: const EdgeInsets.all(3),
-            child: _durationUnit == value 
-              ? Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: appColors.primary,
-                  ),
-                )
-              : null,
-          ),
-          const SizedBox(width: 8),
-          Text(value, style: TextStyle(color: appColors.text, fontWeight: FontWeight.w500)),
-        ],
+      child: Text(
+        label,
+        style: TextStyle(
+          color: isSelected ? appColors.primary : Colors.grey[600],
+          fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+          fontSize: 13,
+        ),
       ),
     );
   }

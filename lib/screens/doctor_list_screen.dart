@@ -20,12 +20,16 @@ class DoctorListScreen extends ConsumerStatefulWidget {
 
 class _DoctorListScreenState extends ConsumerState<DoctorListScreen> {
   String? _selectedConcernId;
+  String? _recommendedSpecialty;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final args = ModalRoute.of(context)?.settings.arguments;
-    if (args is String && _selectedConcernId == null) {
+    if (args is Map && _selectedConcernId == null) {
+      _selectedConcernId = args['concernId'] as String?;
+      _recommendedSpecialty = args['specialty'] as String?;
+    } else if (args is String && _selectedConcernId == null) {
       _selectedConcernId = args;
     }
   }
@@ -42,6 +46,34 @@ class _DoctorListScreenState extends ConsumerState<DoctorListScreen> {
       backgroundColor: appColors.background,
       body: Column(
         children: [
+          // AI Recommendation Banner if coming from AI Assistant
+          if (_recommendedSpecialty != null)
+            Container(
+              margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: appColors.primary.withOpacity(0.12),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: appColors.primary.withOpacity(0.3)),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.auto_awesome, color: appColors.primary, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      "AI Recommended Specialty: $_recommendedSpecialty",
+                      style: TextStyle(
+                        color: appColors.text,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
           // Filter section
           Container(
             height: 60,
@@ -60,13 +92,25 @@ class _DoctorListScreenState extends ConsumerState<DoctorListScreen> {
           Expanded(
             child: doctorsAsyncValue.when(
               data: (doctors) {
-                // Filter doctors
-                List<Doctor> filteredDoctors = _selectedConcernId == 'All' || _selectedConcernId == null
-                    ? doctors
-                    : doctors.where((doc) => doc.concernId.contains(_selectedConcernId!)).toList();
+                // Filter doctors by concern or specialty keyword
+                List<Doctor> filteredDoctors = doctors;
+                if (_recommendedSpecialty != null || (_selectedConcernId != null && _selectedConcernId != 'All')) {
+                  final filtered = doctors.where((doc) {
+                    final matchesConcern = _selectedConcernId != null && _selectedConcernId != 'All' &&
+                        (doc.concernId.contains(_selectedConcernId!) || 
+                         doc.specialization.toLowerCase().contains(_selectedConcernId!.toLowerCase()));
+                    final matchesSpecialty = _recommendedSpecialty != null && (
+                        doc.specialization.toLowerCase().contains(_recommendedSpecialty!.split(' ').first.toLowerCase()) ||
+                        _recommendedSpecialty!.toLowerCase().contains(doc.specialization.toLowerCase().split(' ').first));
+                    return matchesConcern || matchesSpecialty;
+                  }).toList();
+
+                  // If matched, use filtered, otherwise show all doctors with recommendation banner
+                  filteredDoctors = filtered.isNotEmpty ? filtered : doctors;
+                }
 
                 if (filteredDoctors.isEmpty) {
-                   return Center(child: Text("No doctors found for this concern", style: TextStyle(color: Colors.grey[600]),));
+                   return Center(child: Text("No doctors found", style: TextStyle(color: Colors.grey[600])));
                 }
 
                 return ListView.builder(

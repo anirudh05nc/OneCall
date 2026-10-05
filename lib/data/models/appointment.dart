@@ -18,6 +18,14 @@ class AppointmentModel {
   final bool isRated;
   final String? cancelledBy;
 
+  // AI-Assisted Clinical Triage & Specialty Fields
+  final String? triageUrgency;
+  final double? triageConfidence;
+  final String? clinicalAdvisory;
+  final List<String>? detectedRedFlags;
+  final String? predictedSpecialty;
+  final String? patientQuery;
+
   const AppointmentModel({
     this.id,
     required this.patientId,
@@ -37,5 +45,11 @@ class AppointmentModel {
     this.healthFiles,
     this.isRated = false,
     this.cancelledBy,
+    this.triageUrgency,
+    this.triageConfidence,
+    this.clinicalAdvisory,
+    this.detectedRedFlags,
+    this.predictedSpecialty,
+    this.patientQuery,
   });
 }

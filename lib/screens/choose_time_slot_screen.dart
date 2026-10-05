@@ -4,6 +4,7 @@ import 'package:callone/providers/appointment_provider.dart';
 import 'package:callone/providers/booked_slots_provider.dart';
 import 'package:callone/providers/doctors_provider.dart';
 import 'package:callone/providers/selected_doctor_provider.dart';
+import 'package:callone/screens/payment_screen.dart';
 import 'package:callone/widgets/hero_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -176,13 +177,16 @@ class _ChooseTimeSlotScreenState extends ConsumerState<ChooseTimeSlotScreen> {
           color: appColors.background, 
           boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, -4))],
         ),
-         child: SizedBox(
+          child: SizedBox(
             width: double.infinity,
             height: 56,
             child: ElevatedButton(
               onPressed: () {
                 ref.read(appointmentProvider.notifier).updateAppointment(time: _selectedTimeSlot);
-                Navigator.pushNamed(context, '/your_concern');
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const PaymentScreen()),
+                );
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: appColors.primary,
@@ -192,7 +196,7 @@ class _ChooseTimeSlotScreenState extends ConsumerState<ChooseTimeSlotScreen> {
                 ),
                 elevation: 0,
               ),
-              child: const Text("CONFIRM APPOINTMENT", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              child: const Text("PROCEED TO PAYMENT", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             ),
           ),
       ) : null,

@@ -67,6 +67,12 @@ class BookingService {
           'price': price,
           'userEmail': appointment.userEmail,
           'doctorEmail': appointment.doctorEmail,
+          'triageUrgency': appointment.triageUrgency,
+          'triageConfidence': appointment.triageConfidence,
+          'clinicalAdvisory': appointment.clinicalAdvisory,
+          'detectedRedFlags': appointment.detectedRedFlags,
+          'predictedSpecialty': appointment.predictedSpecialty,
+          'patientQuery': appointment.patientQuery,
         });
       });
 
@@ -123,6 +129,14 @@ class BookingService {
           prescription: data['prescription'],
           isRated: data['isRated'] ?? false,
           cancelledBy: data['cancelledBy'],
+          triageUrgency: data['triageUrgency'],
+          triageConfidence: (data['triageConfidence'] as num?)?.toDouble(),
+          clinicalAdvisory: data['clinicalAdvisory'],
+          detectedRedFlags: data['detectedRedFlags'] != null
+              ? List<String>.from(data['detectedRedFlags'])
+              : null,
+          predictedSpecialty: data['predictedSpecialty'],
+          patientQuery: data['patientQuery'],
         );
       }).toList();
     } catch (e) {
@@ -159,6 +173,14 @@ class BookingService {
               prescription: data['prescription'],
               isRated: data['isRated'] ?? false,
               cancelledBy: data['cancelledBy'],
+              triageUrgency: data['triageUrgency'],
+              triageConfidence: (data['triageConfidence'] as num?)?.toDouble(),
+              clinicalAdvisory: data['clinicalAdvisory'],
+              detectedRedFlags: data['detectedRedFlags'] != null
+                  ? List<String>.from(data['detectedRedFlags'])
+                  : null,
+              predictedSpecialty: data['predictedSpecialty'],
+              patientQuery: data['patientQuery'],
             );
           }).toList();
         });

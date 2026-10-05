@@ -1,7 +1,6 @@
 import 'package:callone/data/models/appointment.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-
 part 'appointment_provider.g.dart';
 
 @Riverpod(keepAlive: true)
@@ -23,6 +22,12 @@ class Appointment extends _$Appointment {
     String? durationType,
     String? userEmail,
     String? doctorEmail,
+    String? triageUrgency,
+    double? triageConfidence,
+    String? clinicalAdvisory,
+    List<String>? detectedRedFlags,
+    String? predictedSpecialty,
+    String? patientQuery,
     String? description,
     List<String>? healthFiles,
   }) {
@@ -38,6 +43,12 @@ class Appointment extends _$Appointment {
       durationType: durationType ?? state?.durationType ?? '',
       userEmail: userEmail ?? state?.userEmail ?? '',
       doctorEmail: doctorEmail ?? state?.doctorEmail ?? '',
+      triageUrgency: triageUrgency ?? state?.triageUrgency,
+      triageConfidence: triageConfidence ?? state?.triageConfidence,
+      clinicalAdvisory: clinicalAdvisory ?? state?.clinicalAdvisory,
+      detectedRedFlags: detectedRedFlags ?? state?.detectedRedFlags,
+      predictedSpecialty: predictedSpecialty ?? state?.predictedSpecialty,
+      patientQuery: patientQuery ?? state?.patientQuery,
       description: description ?? state?.description,
       healthFiles: healthFiles ?? state?.healthFiles,
     );
