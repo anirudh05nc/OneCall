@@ -1,4 +1,4 @@
 class ZegoConfig {
-  static const int appId = 590619438;
-  static const String appSign = "a6120f6a179a3a883e47b744f6f358a902c49e14353d2d86edbb2b04293e7747";
+  static const int appId = 124588431;
+  static const String appSign = "1c2903708bab50b9f606999588c2790392af6639e566d752392c562c51e05912";
 }

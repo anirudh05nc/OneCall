@@ -1,0 +1,9 @@
+Check,Result,Status
+Patient Query Overlap (Train vs Val),0 overlap,PASS
+Patient Query Overlap (Train vs Test),0 overlap,PASS
+Patient Query Overlap (Val vs Test),0 overlap,PASS
+Duplicate Records (Symptoms+Duration+Age) crossing Train/Test,0 duplicates,PASS
+Severity column in model input,Excluded completely,PASS
+Learned Median Age strictly on Train,42.0 years,PASS
+Learned Median Duration strictly on Train,21.0 days,PASS
+Feature Scalers/Encoders fitted solely on Train,ColumnTransformer fit on train_df,PASS

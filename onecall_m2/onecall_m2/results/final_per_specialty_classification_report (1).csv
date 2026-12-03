@@ -1,0 +1,27 @@
+Specialty,precision,recall,f1-score,support
+Bariatrics,1.0,1.0,1.0,1
+Cardiovascular / Pulmonary,0.9032258064516129,0.8484848484848485,0.875,33
+Chiropractic,0.25,1.0,0.4,1
+Cosmetic / Plastic Surgery,1.0,1.0,1.0,2
+Dentistry,1.0,1.0,1.0,2
+Dermatology,0.5,0.5,0.5,2
+Diets and Nutritions,1.0,1.0,1.0,1
+ENT - Otolaryngology,1.0,1.0,1.0,8
+Endocrinology,1.0,1.0,1.0,1
+Gastroenterology,0.9473684210526315,1.0,0.972972972972973,18
+General Medicine,0.7,0.7,0.7,20
+Hematology - Oncology,0.8333333333333334,0.8333333333333334,0.8333333333333334,6
+Nephrology,1.0,1.0,1.0,5
+Neurology,0.7857142857142857,0.9166666666666666,0.8461538461538461,12
+Neurosurgery,1.0,1.0,1.0,2
+Obstetrics / Gynecology,1.0,1.0,1.0,14
+Ophthalmology,0.875,0.875,0.875,8
+Orthopedic,0.9523809523809523,0.9090909090909091,0.9302325581395349,22
+Pain Management,1.0,1.0,1.0,5
+Pediatrics - Neonatal,1.0,0.6666666666666666,0.8,3
+Physical Medicine - Rehab,0.0,0.0,0.0,1
+Podiatry,0.5,0.5,0.5,2
+Psychiatry / Psychology,0.75,0.75,0.75,4
+Rheumatology,0.0,0.0,0.0,1
+Sleep Medicine,1.0,1.0,1.0,1
+Urology,1.0,1.0,1.0,13

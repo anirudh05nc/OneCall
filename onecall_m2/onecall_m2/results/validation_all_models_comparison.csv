@@ -1,0 +1,5 @@
+Model,Val Accuracy,Val Macro Precision,Val Macro Recall,Val Macro F1,Val Weighted F1
+PubMedBERT + Attention Pooling (Config 3 (Higher Trans LR)),0.883,0.8454,0.8764,0.8436,0.8844
+Linear SVM (TF-IDF),0.8723,0.8482,0.8379,0.8247,0.867
+Logistic Regression (TF-IDF),0.8511,0.8144,0.7969,0.7951,0.8481
+XGBoost (TF-IDF + SVD),0.7766,0.6811,0.573,0.6012,0.7532

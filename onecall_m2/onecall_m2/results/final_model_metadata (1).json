@@ -1,0 +1,32 @@
+{
+  "study_title": "OneCall Model 2 Final Unified Model Experiment",
+  "selected_model": "PubMedBERT + Attention Pooling (Config 3 (Higher Trans LR))",
+  "selected_pubmedbert_config": "Config 3 (Higher Trans LR)",
+  "architecture": "PubMedBERT + Learnable Attention Pooling + GELU + LayerNorm + Differential LR + Class-Weighted CE",
+  "hyperparameters": {
+    "transformer_learning_rate": 2e-05,
+    "head_learning_rate": 0.0002,
+    "dropout": 0.3,
+    "weight_decay": 0.01,
+    "warmup_ratio": 0.1,
+    "batch_size": 16,
+    "max_length": 256
+  },
+  "validation_metrics": {
+    "val_accuracy": 0.883,
+    "val_macro_precision": 0.8454,
+    "val_macro_recall": 0.8764,
+    "val_macro_f1": 0.8436,
+    "val_weighted_f1": 0.8844
+  },
+  "test_metrics": {
+    "test_accuracy": 0.8829787234042553,
+    "test_macro_precision": 0.8075777999589544,
+    "test_macro_recall": 0.8268939393939394,
+    "test_macro_f1": 0.8070266427153727,
+    "test_weighted_f1": 0.8819546592895182,
+    "correct_predictions": 166,
+    "total_test_samples": 188
+  },
+  "timestamp": "2026-11-25 11:05:22"
+}

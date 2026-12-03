@@ -1,0 +1,12 @@
+Metric,Value
+Total Samples,1653
+Total Columns,11
+Low Urgency Count,702
+Low Urgency Percentage,42.47%
+Medium Urgency Count,684
+Medium Urgency Percentage,41.38%
+High Urgency Count,267
+High Urgency Percentage,16.15%
+Train Samples,1181 (71.45%)
+Validation Samples,236 (14.28%)
+Test Samples,236 (14.28%)

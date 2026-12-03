@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 import uvicorn
 
-from triage_inference import OneCallTriageEngine
+from triage_inference_ensemble import OneCallEnsembleTriageEngine
 
 app = FastAPI(
     title="OneCall Model 1: Clinical Triage API",
@@ -31,7 +31,7 @@ app.add_middleware(
 )
 
 # Initialize Inference Engine
-engine = OneCallTriageEngine()
+engine = OneCallEnsembleTriageEngine()
 
 
 class TriageRequest(BaseModel):
@@ -54,8 +54,9 @@ def health_check():
     return {
         "status": "healthy",
         "service": "OneCall Model 1 Triage",
+        "xlmr_loaded": engine.xlmr_model is not None,
         "xgboost_loaded": engine.xgb_model is not None,
-        "svm_loaded": engine.svm_pipeline is not None,
+        "ensemble_weights": {"xlmr": engine.w_xlmr, "xgboost": engine.w_xgb},
         "model_dir": str(engine.model_dir.resolve())
     }
 

@@ -1,0 +1,5 @@
+Split,Total,Low Count,Low %,Medium Count,Medium %,High Count,High %
+Train,1181,503,42.59%,484,40.98%,194,16.43%
+Validation,236,100,42.37%,106,44.92%,30,12.71%
+Test,236,99,41.95%,94,39.83%,43,18.22%
+Overall Dataset,1653,702,42.47%,684,41.38%,267,16.15%

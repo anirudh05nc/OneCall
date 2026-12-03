@@ -1,0 +1,54 @@
+{
+  "system_name": "OneCall Model 1 Clinical Urgency Triage",
+  "dataset": {
+    "filename": "onecall_model1_combined_no_severity.csv",
+    "total_samples": 1653,
+    "classes": {
+      "low": 702,
+      "medium": 684,
+      "high": 267
+    },
+    "train_samples": 1181,
+    "val_samples": 236,
+    "test_samples": 236,
+    "group_key": "patient_query",
+    "group_overlap": 0,
+    "duplicate_overlap": 0
+  },
+  "preprocessing": {
+    "learned_median_age": 42.0,
+    "learned_median_duration_days": 21.0,
+    "severity_status": "EXCLUDED_COMPLETELY"
+  },
+  "ensemble_model": {
+    "weights": {
+      "text_model": 0.7,
+      "xgboost": 0.3
+    },
+    "text_model_architecture": "Fine-Tuned XLM-RoBERTa (xlm-roberta-base)",
+    "structured_model_architecture": "XGBoost Classifier (tabular features)"
+  },
+  "test_metrics_ensemble": {
+    "accuracy": 0.8559322033898306,
+    "macro_f1": 0.8452196368238347,
+    "weighted_f1": 0.8536812800528399,
+    "high_urgency_recall": 0.8604651162790697,
+    "high_urgency_precision": 0.7708333333333334,
+    "high_urgency_f1": 0.8131868131868132,
+    "high_urgency_tp": 37,
+    "high_urgency_fn": 6,
+    "high_urgency_fp": 11,
+    "high_urgency_tn": 182
+  },
+  "cross_validation": {
+    "evaluated_model": "XGBoost (Structured features only)",
+    "folds": 5,
+    "instances": 1417,
+    "mean_accuracy": 0.8137,
+    "std_accuracy": 0.0114,
+    "mean_macro_f1": 0.8096,
+    "std_macro_f1": 0.0103
+  },
+  "roc_pr_availability": "Continuous class scores were not retained in test_predictions.csv; ROC-AUC and PR curves not fabricated per audit protocol.",
+  "safety_override_layer": "Deterministic Red Flag Interceptor evaluated post-inference in production; not included in benchmark ML test metrics."
+}

@@ -1,0 +1,4 @@
+Comparison,Both Correct,"Ensemble Correct, Other Wrong","Ensemble Wrong, Other Correct",Both Wrong,Statistic,p-value,Significant at alpha=0.05
+Ensemble vs XGBoost (Structured),179,23,5,29,5.0,0.0009122341871261597,True
+Ensemble vs TF-IDF + LinearSVC,196,6,17,17,6.0,0.03468966484069824,True
+Ensemble vs XLM-RoBERTa (Deep Text),198,4,0,34,0.0,0.125,False

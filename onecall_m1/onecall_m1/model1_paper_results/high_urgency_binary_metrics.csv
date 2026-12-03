@@ -1,0 +1,14 @@
+Metric,Value
+Target Class,High Urgency (Positive) vs Low+Medium (Negative)
+True Positives (TP),37
+False Negatives (FN),6
+False Positives (FP),11
+True Negatives (TN),182
+Sensitivity / Recall,86.05% (0.8605)
+Specificity,94.30% (0.9430)
+Positive Predictive Value (Precision),77.08% (0.7708)
+Negative Predictive Value (NPV),96.81% (0.9681)
+F1-Score,0.8132
+False Negative Rate (Under-Triage),13.95% (0.1395)
+False Positive Rate (Over-Triage),5.70% (0.0570)
+Binary Accuracy,92.80% (0.9280)

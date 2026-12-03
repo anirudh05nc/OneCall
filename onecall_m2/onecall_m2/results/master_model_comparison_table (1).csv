@@ -1,0 +1,5 @@
+Model,Validation Accuracy,Validation Macro F1,Test Accuracy,Test Macro F1,Test Weighted F1
+Logistic Regression (TF-IDF),85.11%,0.7951,82.98%,0.7020,0.8227
+Linear SVM (TF-IDF),87.23%,0.8247,86.17%,0.7675,0.8537
+XGBoost (TF-IDF + SVD),77.66%,0.6012,75.00%,0.4974,0.7225
+PubMedBERT + Attention Pooling (Config 3 (Higher Trans LR)) [SELECTED],88.30%,0.8436,88.30%,0.8070,0.8820

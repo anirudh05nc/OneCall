@@ -1,0 +1,6 @@
+Configuration,Transformer LR,Head LR,Dropout,Val Accuracy,Val Macro Precision,Val Macro Recall,Val Macro F1,Val Weighted F1
+Config 3 (Higher Trans LR),2e-05,0.0002,0.3,0.883,0.8454,0.8764,0.8436,0.8844
+Config 1 (Primary Baseline),1e-05,0.0002,0.3,0.867,0.8219,0.8317,0.8101,0.8685
+Config 5 (Lower Dropout),1e-05,0.0002,0.2,0.8617,0.8135,0.8298,0.8048,0.8601
+Config 2 (Lower Head LR),1e-05,0.0001,0.3,0.8564,0.7777,0.7913,0.7663,0.8565
+Config 4 (Lower Trans LR),5e-06,0.0002,0.3,0.8511,0.7557,0.7896,0.7576,0.8497

@@ -1,0 +1,7 @@
+Error Type,Error Count,% of All Test Samples (N=236),% within True Class Support,Clinical Consequence
+Low -> Medium,4,1.69%,4.04%,Over-triage
+Low -> High,0,0.00%,0.00%,Over-triage
+Medium -> Low,13,5.51%,13.83%,Under-triage
+Medium -> High,11,4.66%,11.70%,Over-triage
+High -> Low,0,0.00%,0.00%,Under-triage
+High -> Medium,6,2.54%,13.95%,Under-triage
